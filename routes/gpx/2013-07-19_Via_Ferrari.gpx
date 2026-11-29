@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="WorldSummits" xmlns="http://www.topografix.com/GPX/1/1">
+<trk><name>Via Ferrari</name><trkseg>
+<trkpt lat="-8.881695" lon="-77.655499"><ele>5504.0</ele></trkpt>
+<trkpt lat="-8.881515" lon="-77.655532"><ele>5508.0</ele></trkpt>
+<trkpt lat="-8.881446" lon="-77.655414"><ele>5511.0</ele></trkpt>
+<trkpt lat="-8.881468" lon="-77.655194"><ele>5514.0</ele></trkpt>
+<trkpt lat="-8.881489" lon="-77.654974"><ele>5518.0</ele></trkpt>
+<trkpt lat="-8.881489" lon="-77.654856"><ele>5522.0</ele></trkpt>
+<trkpt lat="-8.881346" lon="-77.654781"><ele>5527.0</ele></trkpt>
+<trkpt lat="-8.881346" lon="-77.654571"><ele>5532.0</ele></trkpt>
+<trkpt lat="-8.881261" lon="-77.654400"><ele>5537.0</ele></trkpt>
+<trkpt lat="-8.881229" lon="-77.654282"><ele>5544.0</ele></trkpt>
+<trkpt lat="-8.881197" lon="-77.654126"><ele>5550.0</ele></trkpt>
+</trkseg></trk>
+</gpx>

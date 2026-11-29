@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorldSummits Atlas</title>
+<meta name="description" content="Map of the WorldSummits open data: trail sectors, mountain points of interest and routes, 2013-2026.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M2 27 12 8l5 9 3-5 10 15z' fill='%2303547a'/></svg>">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{--bg:#fff;--ink:#17222d;--muted:#66727f;--line:#e3e7ec;--soft:#f3f6f8;--brand:#03547a;--sector:#0b72b9;--route:#e0452f;--poi:#2e8b57}
+  @media (prefers-color-scheme:dark){:root{--bg:#161b22;--ink:#e6e9ed;--muted:#97a3b0;--line:#2b333d;--soft:#1f2630;--brand:#5fb3d9}}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  body{display:flex}
+  a{color:var(--brand)}
+  aside{width:360px;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+  header{background:linear-gradient(160deg,#022e45,#03547a 60%,#0c7ba6);color:#fff;padding:18px 18px 0;position:relative;overflow:hidden}
+  header svg.peaks{position:absolute;right:-10px;bottom:28px;width:190px;opacity:.18}
+  h1{margin:0;font-size:22px;letter-spacing:.2px}
+  header p{margin:2px 0 14px;color:#cfe6f2;font-size:13px}
+  nav{display:flex;gap:2px}
+  nav button{border:0;background:transparent;color:#cfe6f2;font:inherit;padding:8px 14px;border-radius:8px 8px 0 0;cursor:pointer}
+  nav button.on{background:var(--bg);color:var(--ink);font-weight:600}
+  section{display:none;flex:1;min-height:0;flex-direction:column}
+  section.on{display:flex}
+  .pad{padding:12px 16px;border-bottom:1px solid var(--line)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:20px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .chip i{width:9px;height:9px;border-radius:50%;background:var(--c);opacity:.35}
+  .chip.on{color:var(--ink);border-color:var(--c);background:var(--soft)} .chip.on i{opacity:1}
+  .chip b{font-weight:600}
+  input[type=search]{width:100%;margin-top:10px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;background:var(--soft);color:var(--ink)}
+  label.vis{display:flex;gap:7px;align-items:center;margin-top:8px;color:var(--muted);font-size:13px}
+  #count{padding:8px 16px;color:var(--muted);font-size:12px}
+  #list{overflow:auto;flex:1}
+  #list button{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;font:inherit;padding:8px 16px;cursor:pointer}
+  #list button:hover{background:var(--soft)}
+  #list i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c)}
+  #list span{flex:1;min-width:0}
+  #list small{color:var(--muted);white-space:nowrap}
+  .about{overflow:auto;padding:4px 18px 24px}
+  .about h3{margin:18px 0 6px;font-size:15px}
+  #mapwrap{flex:1;position:relative;min-width:0}
+  #map{position:absolute;inset:0;background:var(--soft)}
+  #loading{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:900;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:6px 14px;box-shadow:0 4px 18px #0003;white-space:nowrap}
+  #card{display:none;position:absolute;left:16px;right:16px;bottom:22px;max-width:520px;z-index:900;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px #0004;padding:14px 16px}
+  #card h2{margin:0 26px 4px 0;font-size:16px;line-height:1.3}
+  #card .meta{color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px}
+  #card svg{display:block;width:100%;height:74px;margin-top:8px}
+  #card .close{position:absolute;right:10px;top:8px;border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer}
+  #card .dl{margin-top:8px;border:0;background:var(--brand);color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+  @media (prefers-color-scheme:dark){#card .dl{color:#06202c}}
+  @media (max-width:760px){
+    body{flex-direction:column}
+    #mapwrap{order:-1;flex:none;height:55%}
+    aside{width:auto;flex:1;border-right:0;border-top:1px solid var(--line)}
+    header{padding-top:8px} header p{display:none} h1{font-size:17px;margin-bottom:6px}
+    #card{left:8px;right:8px;bottom:8px;padding:10px 12px} #card svg{height:48px}
+  }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <svg class="peaks" viewBox="0 0 200 90" aria-hidden="true"><path d="M0 90 60 18l25 30 30-46 85 88z" fill="#fff"/></svg>
+    <h1>WorldSummits Atlas</h1>
+    <p data-t="tagline"></p>
+    <nav><button class="on" data-tab="explore" data-t="explore"></button><button data-tab="about" data-t="about"></button></nav>
+  </header>
+  <section class="on" id="explore">
+    <div class="pad">
+      <div class="chips" id="chips"></div>
+      <input type="search" id="q">
+      <label class="vis"><input type="checkbox" id="cv"> <span data-t="visible"></span></label>
+    </div>
+    <div id="count"></div>
+    <div id="list"></div>
+  </section>
+  <section id="about"><div class="about" id="abouttext"></div></section>
+</aside>
+<div id="mapwrap">
+  <div id="map"></div>
+  <div id="loading"></div>
+  <div id="card"></div>
+</div>
+<script>
+const REPO = 'https://github.com/ricardovb/worldsummits-open-data';
+// Served from the repository (GitHub Pages or a local server) the data sits next to this page;
+// anywhere else (a saved copy, an HTML previewer) it is read from the raw files on GitHub.
+const BASE = /(github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname) ? './'
+  : 'https://raw.githubusercontent.com/ricardovb/worldsummits-open-data/main/';
+const SECTORS = ['canary_islands', 'italy', 'rest_of_world', 'alps', 'south_and_central_america', 'iberia_and_pyrenees'];
+const ES = (new URLSearchParams(location.search).get('lang') || navigator.language || '').startsWith('es');
+const T = ES ? {
+  tagline: 'Senderos y cimas de una red social de montaña, 2013–2026', explore: 'Explorar', about: 'Acerca de',
+  sector: 'Sectores', route: 'Rutas del autor', poi: 'Puntos', search: 'Buscar cima, refugio, sendero…',
+  visible: 'Listar solo lo que se ve en el mapa', loading: 'Cargando', items: 'elementos', first: 'se muestran 300',
+  gain: 'Desnivel +', max: 'Altitud máx.', alt: 'Altitud', source: 'Origen', gpx: 'Descargar GPX', error: 'No se pudieron cargar los datos'
+} : {
+  tagline: 'Trails and summits from a mountain social network, 2013–2026', explore: 'Explore', about: 'About',
+  sector: 'Sectors', route: "Author's routes", poi: 'Points', search: 'Search a summit, hut, trail…',
+  visible: 'List only what is visible on the map', loading: 'Loading', items: 'items', first: 'showing 300',
+  gain: 'Elevation gain', max: 'Max altitude', alt: 'Altitude', source: 'Source', gpx: 'Download GPX', error: 'Could not load the data'
+};
+const ABOUT = ES ? `
+  <h3>Qué es esto</h3><p>WorldSummits (worldsummits.net) fue una red social de montaña y una app para identificar cimas y grabar rutas. Funcionó de 2013 a 2026. Antes de cerrarla, cada usuario con actividad recibió su archivo personal y se borraron las copias de sus datos. Esto es lo que se puede compartir.</p>
+  <h3>Qué hay en el mapa</h3><p><b>Sectores</b>: tramos de sendero. <b>Rutas del autor</b>: rutas grabadas, sin horas y sin al menos los primeros y últimos 200 m. <b>Puntos</b>: cimas, refugios, fuentes, collados, miradores…</p>
+  <p>Los datos pueden tener errores. <b>No los uses para orientarte en la montaña.</b></p>
+  <h3>Autor</h3><p><b>Ricardo Valles</b>, creador de WorldSummits.<br><a href="https://github.com/ricardovb">github.com/ricardovb</a></p>
+  <h3>Licencia y fuentes</h3><p><a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>. Puntos de usuarios de WorldSummits, del autor, de <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0), <a href="https://www.wikipedia.org">Wikipedia</a> y <a href="https://www.camptocamp.org">Camptocamp.org</a> (CC BY-SA).</p>
+  <p><a href="${REPO}">Descargar los datos en GitHub →</a></p>` : `
+  <h3>What this is</h3><p>WorldSummits (worldsummits.net) was a mountain social network and an app to identify summits and record routes. It ran from 2013 to 2026. Before it closed, every user with activity received their personal archive and the copies of their data were deleted. This is the part that can be shared.</p>
+  <h3>What is on the map</h3><p><b>Sectors</b>: stretches of trail. <b>Author's routes</b>: recorded routes, without timestamps and without at least the first and last 200 m. <b>Points</b>: summits, huts, water sources, passes, viewpoints…</p>
+  <p>The data may contain errors. <b>Do not use it to navigate in the mountains.</b></p>
+  <h3>Author</h3><p><b>Ricardo Valles</b>, creator of WorldSummits.<br><a href="https://github.com/ricardovb">github.com/ricardovb</a></p>
+  <h3>Licence and sources</h3><p><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Points from WorldSummits users, the author, <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0), <a href="https://www.wikipedia.org">Wikipedia</a> and <a href="https://www.camptocamp.org">Camptocamp.org</a> (CC BY-SA).</p>
+  <p><a href="${REPO}">Get the data on GitHub →</a></p>`;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const num = (n, d = 0) => Number(n).toLocaleString(ES ? 'es-ES' : 'en-GB', {maximumFractionDigits: d});
+const COLORS = {sector: '#0b72b9', route: '#e0452f', poi: '#2e8b57'};
+
+document.documentElement.lang = ES ? 'es' : 'en';
+document.querySelectorAll('[data-t]').forEach(el => el.textContent = T[el.dataset.t]);
+$('q').placeholder = T.search;
+$('abouttext').innerHTML = ABOUT;
+document.querySelector('nav').onclick = e => {
+  const tab = e.target.dataset.tab;
+  if (!tab) return;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === tab));
+};
+
+// A view can be shared as index.html#zoom/latitude/longitude
+const view0 = (location.hash.slice(1).split('/').map(Number));
+const map = L.map('map', {preferCanvas: true, zoomControl: false})
+  .setView(view0.length === 3 && view0.every(Number.isFinite) ? [view0[1], view0[2]] : [41, -3.7], view0.length === 3 && view0[0] ? view0[0] : 6);
+map.on('moveend', () => { const c = map.getCenter(); history.replaceState(null, '', `#${map.getZoom()}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}`); });
+L.control.zoom({position: 'topright'}).addTo(map);
+const bases = {
+  'OpenTopoMap': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap, SRTM · © OpenTopoMap (CC-BY-SA)'}),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'})
+};
+bases.OpenTopoMap.addTo(map);
+L.control.layers(bases, null, {position: 'topright'}).addTo(map);
+L.control.scale({imperial: false}).addTo(map);
+const renderer = L.canvas({tolerance: 5});
+const layers = {sector: L.layerGroup().addTo(map), route: L.layerGroup().addTo(map), poi: L.layerGroup()};
+const on = {sector: true, route: true, poi: false};
+const items = [];
+let highlight = null;
+
+function chips() {
+  $('chips').innerHTML = Object.keys(layers).map(k =>
+    `<button class="chip ${on[k] ? 'on' : ''}" data-k="${k}" style="--c:${COLORS[k]}"><i></i>${esc(T[k])} <b>${num(items.filter(i => i.kind === k).length)}</b></button>`).join('');
+}
+$('chips').onclick = e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  const k = b.dataset.k;
+  on[k] = !on[k];
+  on[k] ? layers[k].addTo(map) : map.removeLayer(layers[k]);
+  chips(); list();
+};
+
+function csv(text) {
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') cell += c;
+      else if (text[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell.replace(/\r$/, '')); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const head = rows.shift();
+  return rows.filter(r => r.length === head.length).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+const get = async path => {
+  const r = await fetch(BASE + path.split('/').map(encodeURIComponent).join('/'));
+  if (!r.ok) throw new Error(path + ' ' + r.status);
+  return r.text();
+};
+
+function profile(points, color) {
+  const ele = points.map(p => p[2]).filter(v => v != null);
+  if (ele.length < 2) return '';
+  const min = Math.min(...ele), max = Math.max(...ele), span = max - min || 1, step = Math.max(1, Math.floor(ele.length / 300));
+  const s = ele.filter((_, i) => i % step === 0);
+  const d = s.map((v, i) => `${(i / (s.length - 1) * 500).toFixed(1)},${(66 - (v - min) / span * 58).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 500 70" preserveAspectRatio="none"><polygon points="0,70 ${d} 500,70" fill="${color}" opacity=".18"/>
+    <polyline points="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <div class="meta"><span>${num(min)} – ${num(max)} m</span></div>`;
+}
+
+function download(item) {
+  const pts = item.points.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('\n');
+  const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="WorldSummits Atlas (CC BY-SA 4.0)" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${esc(item.name)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>\n`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([gpx], {type: 'application/gpx+xml'}));
+  a.download = (item.name.replace(/[^\p{L}\p{N}]+/gu, '_').slice(0, 60) || 'route') + '.gpx';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function closeCard() {
+  $('card').style.display = 'none';
+  if (highlight) { map.removeLayer(highlight); highlight = null; }
+}
+function show(item) {
+  closeCard();
+  const meta = item.meta.filter(m => m[1] !== '' && m[1] != null).map(m => `<span>${esc(m[0])}: <b>${esc(m[1])}</b></span>`).join('');
+  $('card').innerHTML = `<button class="close" aria-label="close">×</button><h2>${esc(item.name)}</h2><div class="meta">${meta}</div>` +
+    (item.points ? profile(item.points, COLORS[item.kind]) + `<button class="dl">${T.gpx}</button>` : '');
+  $('card').style.display = 'block';
+  $('card').querySelector('.close').onclick = closeCard;
+  if (item.points) {
+    $('card').querySelector('.dl').onclick = () => download(item);
+    highlight = L.layerGroup([
+      L.polyline(item.points.map(p => [p[0], p[1]]), {color: '#ffd400', weight: 8, opacity: .85, interactive: false}),
+      L.polyline(item.points.map(p => [p[0], p[1]]), {color: COLORS[item.kind], weight: 3, interactive: false})]).addTo(map);
+  } else {
+    highlight = L.circleMarker(item.at, {radius: 10, color: '#ffd400', weight: 4, interactive: false}).addTo(map);
+  }
+}
+
+function addLine(kind, name, points, meta, info) {
+  if (points.length < 2) return;
+  const layer = L.polyline(points.map(p => [p[0], p[1]]), {renderer, color: COLORS[kind], weight: kind === 'route' ? 3.5 : 2.2, opacity: .85, smoothFactor: 1.5});
+  const item = {kind, name, points, meta, info, layer, bounds: layer.getBounds()};
+  layer.on('click', () => show(item));
+  layers[kind].addLayer(layer);
+  items.push(item);
+}
+
+function list() {
+  const q = $('q').value.trim().toLowerCase(), view = map.getBounds();
+  const found = items.filter(i => on[i.kind] && (!q || i.name.toLowerCase().includes(q)) && (!$('cv').checked || view.intersects(i.bounds)));
+  found.sort((a, b) => (a.kind === 'route' ? 0 : 1) - (b.kind === 'route' ? 0 : 1));
+  $('count').textContent = `${num(found.length)} ${T.items}` + (found.length > 300 ? ` (${T.first})` : '');
+  const frag = document.createDocumentFragment();
+  found.slice(0, 300).forEach(i => {
+    const b = document.createElement('button');
+    b.innerHTML = `<i style="--c:${COLORS[i.kind]}"></i><span>${esc(i.name)}</span><small>${esc(i.info)}</small>`;
+    b.onclick = () => {
+      i.points ? map.fitBounds(i.bounds, {maxZoom: 15, padding: [60, 60]}) : map.setView(i.at, 15);
+      show(i);
+    };
+    frag.appendChild(b);
+  });
+  $('list').replaceChildren(frag);
+}
+let timer;
+$('q').oninput = () => { clearTimeout(timer); timer = setTimeout(list, 200); };
+$('cv').onchange = list;
+map.on('moveend', () => $('cv').checked && list());
+
+async function load() {
+  const status = (n, of) => $('loading').textContent = `${T.loading}… ${n}/${of}`;
+  const total = SECTORS.length + 2;
+  let done = 0;
+  status(done, total);
+  const routes = csv(await get('routes/routes.csv'));
+  for (const r of await Promise.all(routes.map(async r => ({...r, xml: await get('routes/' + r.gpx)})))) {
+    const pts = [...r.xml.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)">(?:<ele>([^<]+)<\/ele>)?/g)].map(m => [+m[1], +m[2], m[3] != null ? +m[3] : null]);
+    addLine('route', r.name, pts, [['', ''], ['km', num(r.km, 1)], [T.gain, r.gain_m ? num(r.gain_m) + ' m' : ''],
+      [T.max, r.max_altitude_m ? num(r.max_altitude_m) + ' m' : ''], [ES ? 'Fecha' : 'Date', r.date]], num(r.km, 1) + ' km');
+  }
+  status(++done, total); chips(); list();
+  const pois = csv(await get('pois/pois.csv'));
+  pois.forEach(p => {
+    const at = [+p.latitude, +p.longitude];
+    const layer = L.circleMarker(at, {renderer, radius: 3.5, color: COLORS.poi, weight: 1, fillOpacity: .8});
+    const item = {kind: 'poi', name: p.name, at, layer, bounds: L.latLngBounds([at]), info: p.altitude_m ? num(p.altitude_m) + ' m' : p.type,
+      meta: [[ES ? 'Tipo' : 'Type', p.type], [T.alt, p.altitude_m ? num(p.altitude_m) + ' m' : ''], [T.source, p.source.replace('worldsummits-', 'WorldSummits ')]]};
+    layer.on('click', () => show(item));
+    layers.poi.addLayer(layer);
+    items.push(item);
+  });
+  status(++done, total); chips();
+  for (const region of SECTORS) {
+    for (const f of JSON.parse(await get(`sectors/${region}.geojson`)).features) {
+      const p = f.properties;
+      addLine('sector', p.name || '', f.geometry.coordinates.map(c => [c[1], c[0], c[2] ?? null]),
+        [['km', num(p.km, 2)], [T.gain, p.gain_m != null ? num(p.gain_m) + ' m' : ''], [T.max, p.max_altitude_m ? num(p.max_altitude_m) + ' m' : '']],
+        num(p.km, 1) + ' km');
+    }
+    status(++done, total); chips(); list();
+    await new Promise(r => setTimeout(r, 30));
+  }
+  $('loading').remove();
+}
+chips();
+load().catch(e => { console.error(e); $('loading').textContent = T.error + ': ' + e.message; });
+</script>
+</body>
+</html>
